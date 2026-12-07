@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VerifyAI — See the evidence behind the headline</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --purple: #6C2BD9;
+    --blue: #2563EB;
+    --pink: #EC4899;
+    --teal: #06B6D4;
+    --amber: #F59E0B;
+    --green: #10B981;
+    --red: #EF4444;
+    --ink: #111827;
+    --muted: #6B7280;
+    --surface: #FFFFFF;
+    --bg: #F4F1FF;
+    --border: #E5E7EB;
+    --radius: 20px;
+    --shadow: 0 12px 30px rgba(76, 29, 149, .12);
+  }
+
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background:
+      radial-gradient(circle at 8% 8%, rgba(108,43,217,.18), transparent 28%),
+      radial-gradient(circle at 92% 5%, rgba(6,182,212,.20), transparent 30%),
+      radial-gradient(circle at 75% 85%, rgba(236,72,153,.16), transparent 32%),
+      var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 26px 20px 70px; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; margin-bottom: 26px; flex-wrap: wrap;
+  }
+
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .logo {
+    width: 54px; height: 54px; border-radius: 18px;
+    background: linear-gradient(135deg, var(--purple), var(--blue), var(--teal));
+    display: grid; place-items: center; font-size: 27px; color: white;
+    box-shadow: var(--shadow);
+  }
+  h1 {
+    font-size: 30px; letter-spacing: -.6px;
+    background: linear-gradient(90deg, var(--purple), var(--blue), var(--teal));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .tagline { color: var(--muted); font-size: 14px; margin-top: 3px; }
+
+  .header-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .ghost {
+    border: 2px solid rgba(108,43,217,.25); background: white; color: var(--purple);
+    padding: 10px 16px; border-radius: 999px; font-weight: 700; cursor: pointer;
+    transition: .2s;
+  }
+  .ghost:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+
+  .hero {
+    background: linear-gradient(120deg, #7C3AED, #2563EB 55%, #06B6D4);
+    color: white; border-radius: 28px; padding: 34px; margin-bottom: 24px;
+    box-shadow: var(--shadow); position: relative; overflow: hidden;
+  }
+  .hero::after {
+    content: ""; position: absolute; right: -70px; top: -70px;
+    width: 250px; height: 250px; border-radius: 50%;
+    background: rgba(255,255,255,.14);
+  }
+  .hero h2 { font-size: clamp(26px, 4vw, 42px); line-height: 1.15; max-width: 720px; }
+  .hero p { margin-top: 12px; opacity: .93; max-width: 680px; }
+  .pills { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+  .pill {
+    background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.35);
+    padding: 7px 13px; border-radius: 999px; font-size: 13px; font-weight: 600;
+  }
+
+  .grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 20px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface); border-radius: var(--radius);
+    border: 1px solid var(--border); padding: 22px; box-shadow: var(--shadow);
+  }
+  .card h3 {
+    font-size: 17px; margin-bottom: 14px; display: flex; align-items: center; gap: 9px;
+  }
+  .card p.small { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tab {
+    border: none; padding: 10px 16px; border-radius: 999px; cursor: pointer;
+    font-weight: 700; background: #F3F4F6; color: #374151; transition: .2s;
+  }
+  .tab.active {
+    background: linear-gradient(90deg, var(--purple), var(--pink));
+    color: white; box-shadow: 0 8px 18px rgba(108,43,217,.25);
+  }
+
+  textarea, input {
+    width: 100%; border: 2px solid var(--border); border-radius: 14px;
+    padding: 14px; font: inherit; outline: none; transition: .2s; background: #FAFAFF;
+  }
+  textarea { min-height: 170px; resize: vertical; }
+  textarea:focus, input:focus {
+    border-color: var(--purple); box-shadow: 0 0 0 4px rgba(108,43,217,.12);
+  }
+
+  .dropzone {
+    border: 2px dashed rgba(108,43,217,.35); border-radius: 16px;
+    padding: 24px; text-align: center; background: #F8F5FF; cursor: pointer;
+    transition: .2s; margin-top: 12px;
+  }
+  .dropzone:hover, .dropzone.drag { background: #EDE9FE; transform: scale(1.01); }
+  .dropzone strong { color: var(--purple); }
+  .preview { margin-top: 12px; display: none; }
+  .preview img {
+    max-width: 100%; max-height: 220px; border-radius: 14px; object-fit: contain;
+    border: 2px solid var(--border);
+  }
+
+  .primary {
+    width: 100%; margin-top: 16px; border: none; cursor: pointer;
+    padding: 16px 20px; border-radius: 16px; color: white; font-size: 16px;
+    font-weight: 800; background: linear-gradient(90deg, var(--purple), var(--pink), var(--amber));
+    box-shadow: 0 12px 24px rgba(236,72,153,.25); transition: .2s;
+  }
+  .primary:hover { transform: translateY(-2px); filter: brightness(1.05); }
+
+  .meter-card {
+    background: linear-gradient(145deg, #FFFFFF, #F5F3FF);
+    border: 2px solid rgba(108,43,217,.18);
+  }
+  .score-ring {
+    width: 168px; height: 168px; margin: 8px auto 14px; border-radius: 50%;
+    display: grid; place-items: center; position: relative;
+    background: conic-gradient(var(--green) 0deg, var(--green) 0deg, #E5E7EB 0deg 360deg);
+    transition: background .8s ease;
+  }
+  .score-inner {
+    width: 128px; height: 128px; background: white; border-radius: 50%;
+    display: grid; place-items: center; text-align: center;
+    box-shadow: inset 0 0 0 6px rgba(108,43,217,.08);
+  }
+  .score-value { font-size: 38px; font-weight: 900; color: var(--purple); }
+  .score-label { font-size: 12px; color: var(--muted); font-weight: 700; }
+
+  .verdict {
+    text-align: center; font-size: 22px; font-weight: 900; margin: 8px 0;
+  }
+  .verdict.needs { color: var(--blue); }
+  .verdict.mixed { color: var(--amber); }
+  .verdict.unsupported { color: var(--red); }
+  .verdict.credible { color: var(--green); }
+
+  .meter-scale {
+    height: 12px; border-radius: 999px; margin: 16px 0 8px;
+    background: linear-gradient(90deg, var(--red), var(--amber), var(--green));
+    position: relative;
+  }
+  .meter-marker {
+    position: absolute; top: -7px; width: 26px; height: 26px; border-radius: 50%;
+    background: white; border: 4px solid var(--purple);
+    transform: translateX(-50%); transition: left .8s ease;
+    box-shadow: 0 4px 10px rgba(0,0,0,.15);
+  }
+
+  .signals { display: grid; gap: 8px; margin-top: 16px; }
+  .signal {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+    border-radius: 12px; font-size: 13.5px; font-weight: 600;
+  }
+  .signal.good { background: #ECFDF5; color: #065F46; }
+  .signal.warn { background: #FFFBEB; color: #92400E; }
+  .signal.bad { background: #FEF2F2; color: #991B1B; }
+
+  .claims { display: grid; gap: 12px; margin-top: 8px; }
+  .claim {
+    border-left: 5px solid var(--teal); padding: 13px 15px;
+    background: #F8FAFC; border-radius: 12px;
+  }
+  .claim.supported { border-color: var(--green); }
+  .claim.needs { border-color: var(--blue); }
+  .claim.unsupported { border-color: var(--red); }
+  .claim strong { display: block; margin-bottom: 5px; }
+  .claim .status {
+    font-size: 11px; text-transform: uppercase; letter-spacing: .5px; font-weight: 800;
+  }
+
+  .resources { display: grid; gap: 10px; }
+  .resource {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 13px 15px; border-radius: 14px; text-decoration: none; font-weight: 700;
+    color: white; transition: .2s;
+  }
+  .resource:hover { transform: translateX(4px); }
+  .resource span:last-child { opacity: .85; font-size: 13px; }
+  .r1 { background: linear-gradient(90deg, #2563EB, #06B6D4); }
+  .r2 { background: linear-gradient(90deg, #7C3AED, #EC4899); }
+  .r3 { background: linear-gradient(90deg, #F59E0B, #EF4444); }
+  .r4 { background: linear-gradient(90deg, #10B981, #06B6D4); }
+
+  .videos { display: grid; gap: 10px; }
+  .video {
+    display: flex; gap: 12px; align-items: center; padding: 12px;
+    border-radius: 14px; background: #F8FAFC; text-decoration: none; color: inherit;
+    border: 1px solid var(--border); transition: .2s;
+  }
+  .video:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .video-icon {
+    width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--pink), var(--purple)); color: white; font-size: 18px;
+  }
+
+  .chat {
+    display: flex; flex-direction: column; height: 470px;
+  }
+  .chat-log {
+    flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
+    padding: 6px 2px 12px;
+  }
+  .msg { max-width: 84%; padding: 12px 15px; border-radius: 16px; font-size: 14px; line-height: 1.5; }
+  .bot {
+    align-self: flex-start; background: #F3E8FF; border: 1px solid #E9D5FF;
+    border-bottom-left-radius: 4px;
+  }
+  .user {
+    align-self: flex-end; background: linear-gradient(90deg, var(--purple), var(--blue));
+    color: white; border-bottom-right-radius: 4px;
+  }
+  .chat-input { display: flex; gap: 8px; margin-top: 10px; }
+  .chat-input input { flex: 1; }
+  .send {
+    border: none; width: 50px; border-radius: 14px; cursor: pointer; color: white;
+    background: linear-gradient(135deg, var(--purple), var(--pink)); font-size: 17px;
+  }
+
+  .result-section { display: none; margin-top: 22px; }
+  .result-section.visible { display: block; animation: fade .4s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+  .notice {
+    margin-top: 12px; padding: 12px 14px; border-radius: 12px; font-size: 13px;
+    background: #EFF6FF; color: #1E40AF; border: 1px solid #BFDBFE;
+  }
+  footer {
+    margin-top: 30px; text-align: center; color: var(--muted); font-size: 13px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="logo">✅</div>
+      <div>
+        <h1>VerifyAI</h1>
+        <div class="tagline">See the evidence behind the headline.</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="ghost" onclick="resetApp()">New analysis</button>
+      <button class="ghost" onclick="alert('History will store your previous VerifyAI reports.')">History</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <h2>Check news, posts, images, and links with AI.</h2>
+    <p>
+      Upload a claim, paste an article, add an image, or share a link. VerifyAI highlights what appears
+      supported, what needs context, and what may be unsupported—then helps you find evidence.
+    </p>
+    <div class="pills">
+      <span class="pill">📝 Text</span>
+      <span class="pill">🖼️ Images</span>
+      <span class="pill">🔗 Links</span>
+      <span class="pill">🤖 AI explainer</span>
+      <span class="pill">📊 Reality Meter</span>
+      <span class="pill">🎥 Related videos</span>
+    </div>
+  </section>
+
+  <div class="grid">
+    <div class="card">
+      <h3>📥 Add news to analyze</h3>
+      <p class="small">Choose one input type. You can add extra context in the text box.</p>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="text">📝 Text</button>
+        <button class="tab" data-tab="image">🖼️ Image</button>
+        <button class="tab" data-tab="link">🔗 Link</button>
+      </div>
+
+      <div id="panel-text">
+        <textarea id="newsText" placeholder="Paste a news article, social-media post, headline, or claim here..."></textarea>
+      </div>
+
+      <div id="panel-image" style="display:none">
+        <input id="imageUrl" type="text" placeholder="Optional: paste an image URL" />
+        <div class="dropzone" id="dropzone">
+          <div style="font-size:32px">🖼️</div>
+          <p><strong>Click to upload</strong> or drag an image here</p>
+          <p class="small">VerifyAI will extract visible text and check the image against known fact-checks.</p>
+          <input id="imageFile" type="file" accept="image/*" hidden />
+        </div>
+        <div class="preview" id="imagePreview">
+          <img id="previewImg" alt="Uploaded news image preview" />
+        </div>
+      </div>
+
+      <div id="panel-link" style="display:none">
+        <input id="newsUrl" type="url" placeholder="Paste the news article, post, or video link" />
+        <div class="notice">
+          VerifyAI will analyze the publicly available page text, publication details, and related fact-checks.
+        </div>
+      </div>
+
+      <textarea id="extraContext" placeholder="Optional: add context, your question, or the specific claim you want checked" style="margin-top:12px; min-height:90px;"></textarea>
+
+      <button class="primary" onclick="analyzeNews()">⚡ Analyze with VerifyAI</button>
+    </div>
+
+    <div class="card meter-card">
+      <h3>📊 Reality Meter</h3>
+      <div class="score-ring" id="scoreRing">
+        <div class="score-inner">
+          <div>
+            <div class="score-value" id="scoreValue">—</div>
+            <div class="score-label">REALITY SCORE</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="verdict needs" id="verdict">Awaiting analysis</div>
+      <div class="meter-scale">
+        <div class="meter-marker" id="meterMarker" style="left:50%"></div>
+      </div>
+      <p class="small" style="text-align:center">
+        The score is an AI-assisted estimate of how well the available evidence supports the content.
+        It is not a definitive fact-check.
+      </p>
+
+      <div class="signals" id="signals">
+        <div class="signal warn">🔍 Upload or paste content to begin.</div>
+      </div>
+    </div>
+  </div>
+
+  <section class="result-section" id="resultSection">
+    <div class="grid" style="margin-top:20px">
+      <div class="card">
+        <h3>🧠 What VerifyAI found</h3>
+        <p class="small" id="analysisSummary">Your claim-by-claim assessment will appear here.</p>
+        <div class="claims" id="claims"></div>
+      </div>
+
+      <div class="card">
+        <h3>📚 Verification resources</h3>
+        <p class="small">Use these sources to check the claim independently.</p>
+        <div class="resources">
+          <a class="resource r1" target="_blank" rel="noopener" href="https://toolbox.google.com/factcheck/explorer">
+            <span>Google Fact Check Explorer</span><span>Search fact-checks →</span>
+          </a>
+          <a class="resource r2" target="_blank" rel="noopener" href="https://apnews.com/hub/fact-checking">
+            <span>AP Fact Check</span><span>News verification →</span>
+          </a>
+          <a class="resource r3" target="_blank" rel="noopener" href="https://www.snopes.com/">
+            <span>Snopes</span><span>Claim investigations →</span>
+          </a>
+          <a class="resource r4" target="_blank" rel="noopener" href="https://www.poynter.org/ifcn/">
+            <span>IFCN Fact-Checkers</span><span>Global network →</span>
+          </a>
+        </div>
+
+        <h3 style="margin-top:22px">🎥 Related videos</h3>
+        <div class="videos" id="videos"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px">
+      <h3>🤖 Ask VerifyAI</h3>
+      <p class="small">
+        Ask why a claim was flagged, what evidence is missing, or how to verify it yourself.
+      </p>
+      <div class="chat">
+        <div class="chat-log" id="chatLog">
+          <div class="msg bot">
+            Hi! I’m VerifyAI. Upload text, an image, or a link, then ask me something like:
+            <strong>“Why is this claim questionable?”</strong> or <strong>“What should I check first?”</strong>
+          </div>
+        </div>
+        <div class="chat-input">
+          <input id="chatInput" placeholder="Ask VerifyAI about this news..." onkeydown="if(event.key==='Enter') sendMessage()" />
+          <button class="send" onclick="sendMessage()">➤</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    VerifyAI is a prototype. AI assessments can be incomplete or wrong—always review primary sources and independent reporting.
+  </footer>
+</div>
+
+<script>
+const tabs = document.querySelectorAll(".tab");
+const panels = {
+  text: document.getElementById("panel-text"),
+  image: document.getElementById("panel-image"),
+  link: document.getElementById("panel-link")
+};
+
+tabs.forEach(tab => {
+  tab.addEventListener("click", () => {
+    tabs.forEach(t => t.classList.remove("active"));
+    tab.classList.add("active");
+    Object.entries(panels).forEach(([key, panel]) => {
+      panel.style.display = key === tab.dataset.tab ? "block" : "none";
+    });
+  });
+});
+
+const dropzone = document.getElementById("dropzone");
+const imageFile = document.getElementById("imageFile");
+const preview = document.getElementById("imagePreview");
+const previewImg = document.getElementById("previewImg");
+
+dropzone.addEventListener("click", () => imageFile.click());
+dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("drag"); });
+dropzone.addEventListener("dragleave", () => dropzone.classList.remove("drag"));
+dropzone.addEventListener("drop", e => {
+  e.preventDefault();
+  dropzone.classList.remove("drag");
+  if (e.dataTransfer.files.length) loadImage(e.dataTransfer.files[0]);
+});
+imageFile.addEventListener("change", () => {
+  if (imageFile.files.length) loadImage(imageFile.files[0]);
+});
+
+function loadImage(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    previewImg.src = reader.result;
+    preview.style.display = "block";
+  };
+  reader.readAsDataURL(file);
+}
+
+function resetApp() {
+  document.getElementById("newsText").value = "";
+  document.getElementById("imageUrl").value = "";
+  document.getElementById("newsUrl").value = "";
+  document.getElementById("extraContext").value = "";
+  document.getElementById("imageFile").value = "";
+  preview.style.display = "none";
+  document.getElementById("resultSection").classList.remove("visible");
+  document.getElementById("verdict").textContent = "Awaiting analysis";
+  document.getElementById("verdict").className = "verdict needs";
+  document.getElementById("scoreValue").textContent = "—";
+  document.getElementById("scoreRing").style.background =
+    "conic-gradient(var(--green) 0deg, var(--green) 0deg, #E5E7EB 0deg 360deg)";
+  document.getElementById("meterMarker").style.left = "50%";
+  document.getElementById("signals").innerHTML =
+    `<div class="signal warn">🔍 Upload or paste content to begin.</div>`;
+}
+
+function analyzeNews() {
+  const text = document.getElementById("newsText").value.trim();
+  const image = document.getElementById("imageUrl").value.trim() || (imageFile.files.length ? "uploaded image" : "");
+  const link = document.getElementById("newsUrl").value.trim();
+  const context = document.getElementById("extraContext").value.trim();
+
+  if (!text && !image && !link) {
+    alert("Please add text, upload an image, or paste a link.");
+    return;
+  }
+
+  const input = text || image || link;
+  const result = assess(input, link, context);
+
+  document.getElementById("resultSection").classList.add("visible");
+  document.getElementById("analysisSummary").textContent = result.summary;
+  renderScore(result.score, result.label);
+  renderSignals(result.signals);
+  renderClaims(result.claims);
+  renderVideos(input);
+
+  addBotMessage(
+    `I analyzed the content and assigned it a Reality Score of ${result.score}/100: ${result.label}. ` +
+    `Ask me, “Why did VerifyAI give this score?” or “Which claim should I check first?”`
+  );
+  document.getElementById("resultSection").scrollIntoView({ behavior: "smooth" });
+}
+
+function assess(input, link, context) {
+  const lower = input.toLowerCase();
+  const sensational = ["shocking", "you won't believe", "miracle", "secret", "exposed", "banned", "urgent", "insane"];
+  const foundSensational = sensational.filter(word => lower.includes(word));
+  const hasSource = /(according to|said|reported|source|https?:\/\/|study|official)/.test(lower);
+  const hasNumbers = /\d+%|\d{3,}|\$\d+/.test(lower);
+  const hasLink = Boolean(link);
+
+  let score = 62;
+  const signals = [];
+
+  if (hasLink) {
+    score += 8;
+    signals.push(["good", "🔗 A source link was provided for source and provenance checks."]);
+  } else {
+    score -= 7;
+    signals.push(["warn", "🔗 No link was provided, so publisher and provenance checks are limited."]);
+  }
+
+  if (hasSource) {
+    score += 8;
+    signals.push(["good", "📚 The content includes a possible citation, quotation, or source reference."]);
+  } else {
+    score -= 14;
+    signals.push(["bad", "📚 No clear citation, quotation, or source reference was detected."]);
+  }
+
+  if (hasNumbers) {
+    score -= 4;
+    signals.push(["warn", "🔢 Specific figures were detected. Check the original dataset or official source."]);
+  }
+
+  if (foundSensational.length) {
+    score -= Math.min(18, foundSensational.length * 6);
+    signals.push(["bad", "🔥 Sensational or emotionally charged wording detected: " + foundSensational.slice(0, 4).join(", ") + "."]);
+  }
+
+  if (context) {
+    score += 4;
+    signals.push(["good", "📝 Additional context was supplied, improving the basis for assessment."]);
+  }
+
+  score = Math.max(8, Math.min(94, score));
+
+  let label, className;
+  if (score >= 78) { label = "Likely credible with caveats"; className = "credible"; }
+  else if (score >= 62) { label = "Mixed evidence"; className = "mixed"; }
+  else if (score >= 45) { label = "Needs verification"; className = "needs"; }
+  else { label = "Likely unsupported"; className = "unsupported"; }
+
+  return {
+    score,
+    label,
+    className,
+    summary: `VerifyAI identified ${hasSource ? "some source signals" : "limited source signals"}${foundSensational.length ? " and potentially sensational language" : ""}. The available evidence is insufficient for a definitive fact-check, so verify the central claim through primary sources and independent reporting.`,
+    signals,
+    claims: [
+      {
+        text: "Central claim detected in the submitted content.",
+        status: score >= 62 ? "Mixed evidence" : "Needs verification",
+        className: score >= 62 ? "needs" : "needs",
+        evidence: "VerifyAI could not confirm the claim from the information provided. Look for the original report, official data, named experts, and independent coverage."
+      },
+      {
+        text: "Source and publication details.",
+        status: hasLink ? "Check publisher" : "Missing source",
+        className: hasLink ? "needs" : "unsupported",
+        evidence: hasLink
+          ? "Review the publisher, author, date, corrections policy, and whether the article links to primary material."
+          : "No source link was supplied. Find the original publisher and publication date before sharing."
+      }
+    ]
+  };
+}
+
+function renderScore(score, label) {
+  const degrees = Math.round((score / 100) * 360);
+  const ring = document.getElementById("scoreRing");
+  ring.style.background = `conic-gradient(var(--green) 0deg, var(--green) ${degrees}deg, #E5E7EB ${degrees}deg 360deg)`;
+  document.getElementById("scoreValue").textContent = score;
+  const verdict = document.getElementById("verdict");
+  verdict.textContent = label;
+  verdict.className = `verdict ${label.includes("credible") ? "credible" : label.includes("Mixed") ? "mixed" : label.includes("unsupported") ? "unsupported" : "needs"}`;
+  document.getElementById("meterMarker").style.left = `${score}%`;
+}
+
+function renderSignals(items) {
+  document.getElementById("signals").innerHTML = items
+    .map(([type, text]) => `<div class="signal ${type}">${text}</div>`)
+    .join("");
+}
+
+function renderClaims(claims) {
+  document.getElementById("claims").innerHTML = claims.map(claim => `
+    <div class="claim ${claim.className}">
+      <strong>${claim.text}</strong>
+      <div class="status">${claim.status}</div>
+      <p class="small" style="margin-top:6px">${claim.evidence}</p>
+    </div>
+  `).join("");
+}
+
+function renderVideos(input) {
+  const query = encodeURIComponent(input.slice(0, 80));
+  const videos = [
+    { title: "How to fact-check a viral claim", url: `https://www.youtube.com/results?search_query=${query}+fact+check` },
+    { title: "Reverse-image search tutorial", url: "https://www.youtube.com/results?search_query=reverse+image+search+fact+checking" },
+    { title: "How to identify misinformation", url: "https://www.youtube.com/results?search_query=how+to+identify+misinformation+news+literacy" }
+  ];
+  document.getElementById("videos").innerHTML = videos.map(video => `
+    <a class="video" href="${video.url}" target="_blank" rel="noopener">
+      <div class="video-icon">▶️</div>
+      <div><strong>${video.title}</strong><div class="small">Open related video results</div></div>
+    </a>
+  `).join("");
+}
+
+function addBotMessage(text) {
+  const log = document.getElementById("chatLog");
+  const div = document.createElement("div");
+  div.className = "msg bot";
+  div.textContent = text;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+
+function addUserMessage(text) {
+  const log = document.getElementById("chatLog");
+  const div = document.createElement("div");
+  div.className = "msg user";
+  div.textContent = text;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+
+function sendMessage() {
+  const input = document.getElementById("chatInput");
+  const question = input.value.trim();
+  if (!question) return;
+  addUserMessage(question);
+  input.value = "";
+
+  setTimeout(() => {
+    const q = question.toLowerCase();
+    let answer;
+
+    if (q.includes("why") || q.includes("score")) {
+      answer = "The Reality Meter combines signals such as source links, citations, sensational wording, specific numbers, and the context you provided. A lower score means VerifyAI found more gaps or concerns—not necessarily that the content is false.";
+    } else if (q.includes("fake") || q.includes("real")) {
+      answer = "VerifyAI avoids calling something simply ‘fake’ or ‘real.’ It separates supported claims, claims needing context, and claims that appear unsupported. Check the original source, publication date, author, and independent reporting before sharing.";
+    } else if (q.includes("image") || q.includes("photo")) {
+      answer = "For images, check whether the image has been altered or reused from another event. Use reverse-image search, look for the earliest version, and compare visual details with reliable reporting. Google’s Fact Check Explorer also supports image-based claim searches.";
+    } else if (q.includes("link") || q.includes("source")) {
+      answer = "Open the original article and check the publisher, author, date, cited evidence, and corrections policy. Then search for independent coverage from established news organizations or official sources.";
+    } else {
+      answer = "Start with the highest-impact claim. Find a primary source—such as an official report, direct video, dataset, or statement—then look for at least two independent reports. If evidence conflicts, treat the claim as unverified rather than accepting either version.";
+    }
+
+    addBotMessage(answer);
+  }, 550);
+}
+</script>
+</body>
+</html>
